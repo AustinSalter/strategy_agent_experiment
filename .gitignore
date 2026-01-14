@@ -1,0 +1,44 @@
+# Output directories (contain experiment results)
+outputs/
+eval/results.json
+
+# Data files (may contain sensitive data)
+data/*.json
+data/*.xlsx
+data/*.csv
+data/**/*.xlsx
+data/**/*.csv
+!data/example/
+
+# IDE and editor
+.obsidian/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Jupyter notebooks with outputs
+*.ipynb
+!data/example/*.ipynb
+
+# Temporary files
+*.tmp
+*.temp
+*.bak

@@ -1,0 +1,53 @@
+{
+  "_comment": "Example data structure for the experiment. Replace with your actual data.",
+
+  "summary": {
+    "total_records": 10000,
+    "date_range": {
+      "start": "2024-01-01",
+      "end": "2024-03-31"
+    },
+    "segments": ["segment_a", "segment_b", "segment_c"]
+  },
+
+  "metrics_by_segment": {
+    "segment_a": {
+      "count": 5000,
+      "revenue": 150000,
+      "conversion_rate": 0.025
+    },
+    "segment_b": {
+      "count": 3500,
+      "revenue": 85000,
+      "conversion_rate": 0.018
+    },
+    "segment_c": {
+      "count": 1500,
+      "revenue": 42000,
+      "conversion_rate": 0.012
+    }
+  },
+
+  "historical_comparison": {
+    "previous_period": {
+      "total_revenue": 200000,
+      "conversion_rate": 0.022
+    },
+    "current_period": {
+      "total_revenue": 277000,
+      "conversion_rate": 0.020
+    },
+    "change_percentage": 38.5
+  },
+
+  "data_quality_notes": [
+    "Some records missing segment classification",
+    "Date format inconsistent in source files",
+    "3 duplicate records identified and removed"
+  ],
+
+  "context": {
+    "description": "Quarterly performance analysis across business segments",
+    "goal": "Identify high-performing segments and recommend resource allocation"
+  }
+}

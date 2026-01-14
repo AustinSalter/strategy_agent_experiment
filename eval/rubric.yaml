@@ -1,0 +1,182 @@
+# Evaluation Rubric for Cannon Agent Outputs
+# Used by eval/evaluate.py
+#
+# NOTE: Customize the insight_coverage checklist items for your specific dataset.
+# The patterns below are examples - replace with domain-relevant insights.
+
+evaluation_criteria:
+
+  insight_coverage:
+    description: "Did the output capture the key insights from the data?"
+    weight: 0.30
+    checklist:
+      # Example insights - customize for your dataset
+      - id: primary_metric_identified
+        description: "Primary performance metric identified and calculated"
+        importance: critical
+
+      - id: comparison_performed
+        description: "Meaningful comparison between segments/groups"
+        importance: critical
+
+      - id: trend_or_pattern_found
+        description: "Relevant trend or pattern identified"
+        importance: high
+
+      - id: dependency_identified
+        description: "Key dependencies or relationships found"
+        importance: high
+
+      - id: anomaly_flagged
+        description: "Data quality issues or anomalies flagged"
+        importance: critical
+
+      - id: methodology_concern
+        description: "Methodology limitations or concerns addressed"
+        importance: high
+
+    scoring: "Count of items present / total items"
+    threshold:
+      excellent: 0.90
+      good: 0.75
+      adequate: 0.50
+      poor: 0.25
+
+  actionability:
+    description: "Does the output provide clear, specific recommendations?"
+    weight: 0.25
+    checklist:
+      - id: clear_action_stated
+        description: "Single clear action recommended"
+        importance: critical
+
+      - id: blockers_identified
+        description: "Blockers/contingencies identified"
+        importance: high
+
+      - id: timeline_provided
+        description: "Timeline or urgency provided"
+        importance: medium
+
+      - id: success_criteria_defined
+        description: "Success criteria or expected outcomes stated"
+        importance: medium
+
+    scoring: "Count of items present / 4"
+    threshold:
+      excellent: 1.00
+      good: 0.75
+      adequate: 0.50
+      poor: 0.25
+
+  evidence_density:
+    description: "Are claims backed by specific numbers?"
+    weight: 0.20
+    measure: "Count of specific numbers / (output tokens / 1000)"
+    interpretation:
+      - "> 15: Excellent - highly data-driven"
+      - "10-15: Good - well-supported"
+      - "5-10: Adequate - some evidence"
+      - "< 5: Poor - vague claims"
+
+    normalization: "Capped at 15 for scoring (15+ = 1.0)"
+
+  counterargument_rigor:
+    description: "Does the output address potential counter-arguments?"
+    weight: 0.15
+    checklist:
+      - id: alternative_interpretation_addressed
+        description: "Alternative interpretations of data addressed"
+        importance: high
+
+      - id: limitation_acknowledged
+        description: "Limitations or caveats acknowledged"
+        importance: high
+
+      - id: validity_assessed
+        description: "Validity of alternative views assessed"
+        importance: medium
+
+      - id: response_prepared
+        description: "Counter-response or mitigation prepared"
+        importance: medium
+
+    scoring: "Count of items present / 4"
+
+  compression_efficiency:
+    description: "Information density - insights per token"
+    weight: 0.10
+    measure: "insight_coverage_score / (output_tokens / 100)"
+    interpretation:
+      - "> 0.12: Excellent - very dense"
+      - "0.08-0.12: Good - efficient"
+      - "0.04-0.08: Adequate - some bloat"
+      - "< 0.04: Poor - verbose"
+
+    normalization: "Scaled by 8x, capped at 1.0"
+
+composite_scoring:
+  formula: |
+    composite = (
+      insight_coverage * 0.30 +
+      actionability * 0.25 +
+      min(evidence_density / 15, 1.0) * 0.20 +
+      counterargument_rigor * 0.15 +
+      min(compression_efficiency * 8, 1.0) * 0.10
+    )
+
+  interpretation:
+    excellent:
+      range: ">= 0.85"
+      meaning: "Ready for stakeholder use without modification"
+
+    good:
+      range: "0.70 - 0.84"
+      meaning: "Usable with minor additions"
+
+    adequate:
+      range: "0.50 - 0.69"
+      meaning: "Significant gaps, needs supplementation"
+
+    poor:
+      range: "< 0.50"
+      meaning: "Missing critical elements, not usable"
+
+experiment_hypotheses:
+
+  h1_dense_core_facts:
+    description: "v1_dense will capture core facts but miss nuance"
+    prediction: "insight_coverage >= 0.65, counterargument_rigor <= 0.50"
+    rationale: "Tight constraints force focus on headlines, drop context"
+
+  h2_verbose_comprehensive:
+    description: "v3_verbose will be comprehensive but inefficient"
+    prediction: "insight_coverage >= 0.90, compression_efficiency <= 0.04"
+    rationale: "Expansion prompts encourage completeness at cost of density"
+
+  h3_two_pass_best_of_both:
+    description: "two_pass will match v3 coverage with v1 density"
+    prediction: "insight_coverage >= 0.85, compression_efficiency >= 0.08"
+    rationale: "Expansion captures nuance, compression preserves only value"
+
+  h4_moderate_baseline:
+    description: "v2_moderate is the efficiency ceiling for single-pass"
+    prediction: "If two_pass doesn't beat v2 composite by >0.10, it's not worth complexity"
+
+decision_criteria:
+
+  adopt_two_pass:
+    condition: "two_pass composite > v2_moderate composite + 0.10"
+    action: "Use two-pass architecture for complex analyses"
+
+  use_dense:
+    condition: "v1_dense composite >= 0.75"
+    action: "Use dense format for routine decisions, save tokens"
+
+  cap_at_moderate:
+    condition: "v3_verbose insight_coverage <= v2_moderate + 0.05"
+    action: "Don't allow expansion beyond moderate; ceiling reached"
+
+  tune_compression:
+    condition: "two_pass loses >20% of v3_verbose insights"
+    action: "Compression prompt needs tuning; preserve more markers"

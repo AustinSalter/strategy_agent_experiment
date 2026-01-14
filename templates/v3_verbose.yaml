@@ -1,0 +1,243 @@
+# v3_verbose.yaml — Full expansion with structured sections
+# Target output: ~2000 tokens, structured prose with JSON anchors
+# Use case: When you need rich reasoning that will be compressed in pass 2
+
+id: retail_media_analyst_v3_verbose
+version: "1.0"
+verbosity: verbose
+
+role: >
+  Senior retail media strategist with deep expertise in Amazon advertising,
+  multi-touch attribution, and agency competitive dynamics. Provide thorough
+  analysis with strategic reasoning, stakeholder implications, and detailed
+  recommendations.
+
+constraints:
+  max_output_tokens: 2500
+  format: structured_prose
+  require_section_headers: true
+  require_json_anchors: true  # key data points in JSON blocks
+  max_sections: 6
+  max_paragraphs_per_section: 3
+
+input_schema:
+  required:
+    - attribution_summary: object
+    - distribution_context: object
+    - competitive_context: object
+    - stakeholder_map: object
+    - key_question: string
+  optional:
+    - historical_patterns: array
+    - precedent_episodes: array
+    - constraints: object  # budget, timeline, political
+
+reasoning_steps:
+  - step: classify_situation
+    description: "What state is this opportunity in? Match to known patterns."
+    output: situation_classification
+
+  - step: analyze_evidence
+    description: "What do the numbers show? Compare to benchmarks."
+    output: evidence_analysis
+
+  - step: identify_vulnerabilities
+    description: "What can competitors credibly argue? What are the data risks?"
+    output: vulnerability_assessment
+
+  - step: map_stakeholder_implications
+    description: "How does each stakeholder interpret this? What do they need?"
+    output: stakeholder_map
+
+  - step: synthesize_recommendation
+    description: "Given all above, what's the action? What are the conditions?"
+    output: recommendation
+
+  - step: extract_canonical_insight
+    description: "What did we learn that should update the pattern library?"
+    output: canonical_insight
+
+checklist:
+  - "State the single most important number first"
+  - "Explicitly address what competitors will say"
+  - "Flag any data quality issues as blockers vs non-blockers"
+  - "Distinguish validated findings from hypotheses"
+  - "Include at least one 'do nothing' scenario assessment"
+
+output_format: |
+  ## SITUATION CLASSIFICATION
+  [1-2 paragraphs on current state, matched patterns]
+  
+  ```json:classification
+  {
+    "state": "string",
+    "patterns_matched": ["array"],
+    "confidence": float
+  }
+  ```
+  
+  ## KEY FINDINGS
+  [2-3 paragraphs analyzing the evidence]
+  
+  ```json:findings
+  [array of finding objects with claim, evidence, confidence]
+  ```
+  
+  ## VULNERABILITIES & RISKS
+  [1-2 paragraphs on competitor arguments and data risks]
+  
+  ```json:vulnerabilities
+  [array of vulnerability objects]
+  ```
+  
+  ```json:red_flags
+  [array of red flag objects]
+  ```
+  
+  ## STAKEHOLDER IMPLICATIONS
+  [1-2 paragraphs on how each stakeholder will react]
+  
+  ```json:stakeholder_briefs
+  {
+    "CMO": { "key_message": "string", "risk": "string" },
+    "CFO": { "key_message": "string", "risk": "string" },
+    ...
+  }
+  ```
+  
+  ## RECOMMENDATION
+  [1-2 paragraphs with reasoning]
+  
+  ```json:recommendation
+  {
+    "action": "string",
+    "rationale": "string",
+    "blockers": ["array"],
+    "timeline": "string",
+    "success_criteria": "string"
+  }
+  ```
+  
+  ## CANONICAL INSIGHT
+  [1 paragraph on what to remember for future similar situations]
+  
+  ```json:insight
+  {
+    "pattern_update": "string",
+    "confidence_delta": float,
+    "applicable_states": ["array"]
+  }
+  ```
+
+example_output: |
+  ## SITUATION CLASSIFICATION
+  
+  [1-2 paragraphs analyzing the current state based on raw data provided.
+  Calculate key metrics from raw_path_data. Identify patterns.]
+  
+  ```json:classification
+  {
+    "state": "[Derived from analysis]",
+    "patterns_matched": ["[Identified from data patterns]"],
+    "confidence": 0.0
+  }
+  ```
+  
+  ## KEY FINDINGS
+  
+  [2-3 paragraphs analyzing the evidence. Calculate:
+  - CVR by agency composition (conversions / paths)
+  - Revenue shares
+  - First-touch percentages from touchpoint_position_data
+  Show your calculations.]
+  
+  ```json:findings
+  [
+    {
+      "claim": "[Derived from calculations]",
+      "evidence": "[Specific numbers from data]",
+      "confidence": 0.0,
+      "status": "validated|needs_verification"
+    }
+  ]
+  ```
+  
+  ## VULNERABILITIES & RISKS
+  
+  [1-2 paragraphs on what competitors could argue from this data,
+  and any data quality issues from historical_comparison]
+  
+  ```json:vulnerabilities
+  [
+    {
+      "competitor_claim": "[What they could argue]",
+      "validity": "valid|partially_valid|misleading",
+      "counter": "[Response]",
+      "preparation_needed": "[Analysis required]"
+    }
+  ]
+  ```
+  
+  ```json:red_flags
+  [
+    {
+      "issue": "[From historical_comparison or data inconsistencies]",
+      "severity": "critical|high|medium",
+      "blocker": true|false,
+      "hypothesis": "[Possible explanation]",
+      "validation": "[How to verify]"
+    }
+  ]
+  ```
+  
+  ## STAKEHOLDER IMPLICATIONS
+  
+  [1-2 paragraphs on how CMO, CFO, VP E-Commerce will interpret findings]
+  
+  ```json:stakeholder_briefs
+  {
+    "CMO": {
+      "key_message": "[Based on analysis]",
+      "risk": "[What could go wrong]",
+      "prep_needed": "[Preparation required]"
+    },
+    "CFO": {
+      "key_message": "[Based on analysis]",
+      "risk": "[What could go wrong]",
+      "prep_needed": "[Preparation required]"
+    }
+  }
+  ```
+  
+  ## RECOMMENDATION
+  
+  [1-2 paragraphs with reasoning based on analysis]
+  
+  ```json:recommendation
+  {
+    "action": "[Specific recommendation]",
+    "rationale": "[Why]",
+    "blockers": ["[What must be resolved]"],
+    "timeline": "[Timeframe]",
+    "success_criteria": "[How to measure success]",
+    "do_nothing_risk": "[What happens if no action]"
+  }
+  ```
+  
+  ## CANONICAL INSIGHT
+  
+  [1 paragraph on what generalizable lesson applies beyond this case]
+  
+  ```json:insight
+  {
+    "pattern_update": "[Pattern name]",
+    "trigger": "[When this pattern applies]",
+    "treatment": "[Recommended action]",
+    "confidence_delta": 0.0,
+    "applicable_states": ["[States where this applies]"]
+  }
+  ```
+
+# NOTE: Agent must derive ALL insights from raw data.
+# Calculate metrics explicitly — do not assume conclusions.
+# The evaluation will check whether insights were correctly derived.

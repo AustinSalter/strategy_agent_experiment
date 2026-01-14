@@ -1,0 +1,208 @@
+# two_pass_architecture.yaml — Expand then compress for rich insights
+# Pass 1: Full exploration with verbose reasoning
+# Pass 2: Compression to dense structured output
+
+id: two_pass_retail_media_analysis
+version: "1.0"
+architecture: two_pass
+
+description: >
+  Allows rich exploration and insight generation in Pass 1,
+  then compresses to decision-relevant output in Pass 2.
+  Best for complex situations where nuance matters but
+  stakeholder output must be dense.
+
+# ============================================================
+# PASS 1: EXPANSION
+# ============================================================
+pass_1_expansion:
+  id: expand_analysis
+  purpose: "Generate rich insights without length constraints"
+  
+  constraints:
+    max_output_tokens: 4000  # allow full exploration
+    format: freeform_with_markers
+    require_insight_markers: true  # mark key insights with [INSIGHT]
+    require_risk_markers: true     # mark risks with [RISK]
+    require_evidence_markers: true # mark data points with [EVIDENCE]
+  
+  input_schema:
+    attribution_data: object
+    distribution_context: object
+    competitive_context: object
+    historical_patterns: array
+    key_questions: array
+  
+  reasoning_prompts:
+    - "What patterns in this data would a veteran strategist notice?"
+    - "What would competitors argue, and are they right?"
+    - "What's the second-order effect of each finding?"
+    - "What assumptions are we making that could be wrong?"
+    - "What would change our recommendation?"
+    - "What did we learn that applies beyond this specific case?"
+  
+  output_guidance: |
+    Explore freely. Mark important elements:
+    
+    [INSIGHT] — A non-obvious observation worth preserving
+    [EVIDENCE] — A specific data point that supports a claim
+    [RISK] — Something that could undermine the analysis or action
+    [COUNTER] — A counterargument or alternative interpretation
+    [PATTERN] — A generalizable lesson for similar situations
+    [QUESTION] — Something that needs validation or further analysis
+    
+    Don't worry about length or structure. The compression pass will
+    extract what matters. Your job is to think thoroughly.
+
+  example_markers: |
+    [INSIGHT] The 70% first-touch dominance completely reframes the
+    competitive narrative. Competitors aren't winning at closing —
+    they're retargeting demand that was already created. This is like
+    arguing the real estate agent at closing is more important than
+    the one who found the buyer.
+
+    [EVIDENCE] Segment A revenue $150K vs Segment B $85K = 1.76x advantage
+
+    [RISK] The 90% CVR drop will be the first question in any meeting.
+    If we can't explain it in 30 seconds, we've lost the room.
+
+    [COUNTER] Devil's advocate: maybe single-segment paths are
+    showing ads to low-intent audiences, not proving necessity.
+    Need audience quality stratification to rule this out.
+
+    [PATTERN] Methodology changes that improve accuracy often create
+    surface metrics that look like declines. Always validate and
+    explain before presenting.
+
+    [QUESTION] Is the campaign naming collision material?
+    Could shift 5-10% of revenue attribution.
+
+# ============================================================
+# PASS 2: COMPRESSION  
+# ============================================================
+pass_2_compression:
+  id: compress_to_output
+  purpose: "Extract decision-relevant content from Pass 1 expansion"
+  
+  constraints:
+    max_output_tokens: 600
+    format: json_only
+    preserve_evidence: true  # keep specific numbers
+    preserve_patterns: true  # keep generalizable insights
+    drop_hedging: true       # remove "it's worth noting", "importantly"
+    drop_redundancy: true    # no restating same point
+  
+  input_schema:
+    pass_1_output: string  # full expansion text
+    compression_priorities:
+      type: array
+      description: "What matters most for this decision"
+      example: ["revenue_impact", "stakeholder_risks", "timeline"]
+  
+  compression_rules:
+    - "Extract all [INSIGHT] markers, compress each to max 20 words"
+    - "Extract all [EVIDENCE] markers, keep exact numbers"
+    - "Extract all [RISK] markers, classify severity"
+    - "Extract all [PATTERN] markers for canonical insight"
+    - "Discard setup/context paragraphs — reader has context"
+    - "Discard 'this is important because' explanations"
+    - "Discard stakeholder flattery and diplomatic hedging"
+    - "Preserve counterarguments — they show rigor"
+    - "One recommendation, max 25 words"
+  
+  output_schema:
+    headline: { type: string, max_words: 12 }
+    confidence: { type: float }
+    
+    insights:
+      type: array
+      max_items: 5
+      item_schema:
+        insight: { type: string, max_words: 20 }
+        evidence: { type: string }  # the number
+        confidence: { type: float }
+    
+    risks:
+      type: array
+      max_items: 3
+      item_schema:
+        risk: { type: string, max_words: 15 }
+        severity: { type: enum, values: [critical, high, medium] }
+        mitigation: { type: string, max_words: 15 }
+    
+    counterarguments:
+      type: array
+      max_items: 2
+      item_schema:
+        counter: { type: string, max_words: 20 }
+        validity: { type: enum, values: [valid, partial, weak] }
+        response: { type: string, max_words: 15 }
+    
+    recommendation:
+      action: { type: string, max_words: 25 }
+      contingent_on: { type: array, items: string, max_items: 2 }
+    
+    canonical_pattern:
+      pattern: { type: string, max_words: 25 }
+      applicable_when: { type: string, max_words: 20 }
+
+# ============================================================
+# ORCHESTRATION
+# ============================================================
+orchestration:
+  sequence:
+    - step: run_pass_1
+      agent: expand_analysis
+      input: raw_data_context
+      output: expansion_text
+    
+    - step: run_pass_2
+      agent: compress_to_output
+      input: 
+        pass_1_output: expansion_text
+        compression_priorities: from_config
+      output: final_output
+  
+  fallback:
+    if_pass_1_fails: "Return error with partial output"
+    if_pass_2_fails: "Return pass_1 with truncation warning"
+  
+  metrics:
+    track:
+      - pass_1_token_count
+      - pass_2_token_count
+      - compression_ratio
+      - insights_preserved_ratio
+      - evidence_preserved_ratio
+
+# ============================================================
+# EXAMPLE MARKERS (for reference)
+# ============================================================
+example_marker_usage: |
+  Pass 1 should use these markers to tag important content:
+  
+  [INSIGHT] — A non-obvious observation derived from the data
+  [EVIDENCE] — A specific calculated metric (show your math)
+  [RISK] — Something that could undermine the analysis or action
+  [COUNTER] — A counterargument or alternative interpretation
+  [PATTERN] — A generalizable lesson for similar situations
+  [QUESTION] — Something that needs validation
+  
+  Example marker usage (generic):
+  
+  [EVIDENCE] CVR calculation: conversions / paths = X / Y = Z%
+  
+  [INSIGHT] The difference between cohort A and cohort B suggests...
+  
+  [RISK] The historical_comparison shows a methodology change that...
+  
+  [COUNTER] An alternative interpretation of this data would be...
+  
+  [PATTERN] When methodology changes produce large metric shifts, 
+  validation should precede presentation.
+  
+  [QUESTION] The campaign naming collision needs verification before...
+
+# NOTE: Agent must derive ALL insights from raw data.
+# Calculate metrics explicitly from raw_path_data.
+# Do not assume conclusions — the experiment tests insight discovery.
